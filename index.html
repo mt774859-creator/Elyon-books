@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Livraria Elyon — Leitura Online</title>
+  <style>
+    :root{--bg:#f6f6f8;--card:#fff;--accent:#1f2937;--muted:#6b7280}
+    *{box-sizing:border-box}
+    body{font-family:Inter, system-ui, Arial, sans-serif;margin:0;background:var(--bg);color:#111}
+    header{background:linear-gradient(90deg,#0f172a,#1f2937);color:white;padding:18px 20px;display:flex;align-items:center;justify-content:space-between}
+    header h1{margin:0;font-size:20px}
+    .wrap{width:95%;max-width:1100px;margin:22px auto}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+    .book{background:var(--card);padding:14px;border-radius:10px;box-shadow:0 6px 18px rgba(15,23,42,0.06);display:flex;flex-direction:column}
+    .cover{height:320px;border-radius:8px;overflow:hidden;background:linear-gradient(180deg,#e2e8f0,#cbd5e1);display:flex;align-items:center;justify-content:center}
+    .cover img{width:100%;height:100%;object-fit:cover}
+    .meta{padding-top:10px;flex:1}
+    .title{font-weight:700;margin:0 0 6px}
+    .author{color:var(--muted);font-size:14px;margin:0 0 10px}
+    .actions{display:flex;gap:8px}
+    .btn{flex:1;padding:10px;border-radius:8px;border:0;cursor:pointer;font-weight:600}
+    .view{background:#0b64ff;color:white}
+    .info{background:#eef2ff;color:#0b64ff}
+
+    /* Reader modal */
+    .reader{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:none;align-items:center;justify-content:center;padding:20px}
+    .reader.open{display:flex}
+    .reader-panel{width:100%;max-width:980px;height:86vh;background:var(--card);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+    .reader-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #eee}
+    .reader-title{font-weight:700}
+    .reader-body{padding:18px;overflow:auto;flex:1;background:linear-gradient(180deg,white,#fbfbfd)}
+    .page-nav{display:flex;gap:8px;padding:12px;border-top:1px solid #eee;align-items:center}
+    .small{font-size:13px;color:var(--muted)}
+    .search{padding:8px;border-radius:8px;border:1px solid #e5e7eb}
+
+    footer{padding:18px;text-align:center;color:var(--muted);font-size:14px}
+
+    @media (max-width:640px){.cover{height:220px}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📚 Elyon — Livraria de Leitura Online</h1>
+    <div style="font-size:14px;color:#cbd5e1">Contacto: 9746677 • Instagram: @_m7ven_</div>
+  </header>
+
+  <main class="wrap">
+    <h2 style="margin-top:6px">Catálogo — Livros em domínio público</h2>
+    <p class="small">Lê os livros completos direto no site (sem downloads). Textos provenientes de Project Gutenberg.</p>
+
+    <div class="grid" id="catalog"></div>
+  </main>
+
+  <div class="reader" id="reader">
+    <div class="reader-panel" role="dialog" aria-modal="true">
+      <div class="reader-header">
+        <div>
+          <div class="reader-title" id="r-title">Título</div>
+          <div class="small" id="r-author">Autor</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="search-in-book" class="search" placeholder="Procurar no livro..." />
+          <button class="btn info" id="close-reader">Fechar</button>
+        </div>
+      </div>
+      <div id="r-body" class="reader-body">
+        <div id="r-content">Carregando...</div>
+      </div>
+      <div class="page-nav">
+        <button class="btn" id="prev-page">« Anterior</button>
+        <div class="small" id="page-indicator">Página 1 / 1</div>
+        <button class="btn" id="next-page">Próxima »</button>
+        <div style="flex:1"></div>
+        <div class="small">Tamanho da página:</div>
+        <select id="page-size" style="padding:8px;border-radius:8px;border:1px solid #e5e7eb;margin-left:8px">
+          <option value="1200">Padrão</option>
+          <option value="800">Menor (mais páginas)</option>
+          <option value="2000">Maior (menos páginas)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <footer>© 2025 Elyon — Leitura apenas (livros em domínio público). Project Gutenberg é a fonte dos textos.</footer>
+
+  <script>
+    const books = [
+      {
+        id:'dracula',
+        title:'Dracula',
+        author:'Bram Stoker (1897)',
+        cover:'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=800&q=60',
+        src:'https://www.gutenberg.org/ebooks/345.txt.utf-8'
+      },
+      {
+        id:'frankenstein',
+        title:'Frankenstein: or, The Modern Prometheus',
+        author:'Mary Shelley (1818)',
+        cover:'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=800&q=60',
+        src:'https://www.gutenberg.org/files/84/84-0.txt'
+      },
+      {
+        id:'study-in-scarlet',
+        title:'A Study in Scarlet',
+        author:'Arthur Conan Doyle (1887)',
+        cover:'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=800&q=60',
+        src:'https://www.gutenberg.org/ebooks/244.txt.utf-8'
+      },
+      {
+        id:'don-quixote',
+        title:'Don Quixote',
+        author:'Miguel de Cervantes (1605)',
+        cover:'https://images.unsplash.com/photo-1526318472351-c75fcf070a6c?auto=format&fit=crop&w=800&q=60',
+        src:'https://www.gutenberg.org/ebooks/996.txt.utf-8'
+      },
+      {
+        id:'pride-prejudice',
+        title:'Pride and Prejudice',
+        author:'Jane Austen (1813)',
+        cover:'https://images.unsplash.com/photo-1529655683826-aba9b3e77383?auto=format&fit=crop&w=800&q=60',
+        src:'https://www.gutenberg.org/ebooks/1342.txt.utf-8'
+      }
+    ];
+
+    const katalog = document.getElementById('catalog');
+
+    function createCard(b){
+      const el = document.createElement('div');el.className='book';
+      el.innerHTML = `
+        <div class="cover"><img alt="Capa ${b.title}" src="${b.cover}"/></div>
+        <div class="meta">
+          <h3 class="title">${b.title}</h3>
+          <div class="author">${b.author}</div>
+          <div class="actions">
+            <button class="btn view" data-id="${b.id}">Ler</button>
+            <button class="btn info" data-id="${b.id}">Sobre</button>
+          </div>
+        </div>`;
+      katalog.appendChild(el);
+    }
+
+    books.forEach(createCard);
+
+    // Reader logic
+    const reader = document.getElementById('reader');
+    const rTitle = document.getElementById('r-title');
+    const rAuthor = document.getElementById('r-author');
+    const rBody = document.getElementById('r-body');
+    const rContent = document.getElementById('r-content');
+    const pageIndicator = document.getElementById('page-indicator');
+    const prevBtn = document.getElementById('prev-page');
+    const nextBtn = document.getElementById('next-page');
+    const closeBtn = document.getElementById('close-reader');
+    const pageSizeSel = document.getElementById('page-size');
+    const searchInput = document.getElementById('search-in-book');
+
+    let currentBook = null;
+    let pages = [];
+    let currentPage = 0;
+
+    document.addEventListener('click', async (e)=>{
+      if(e.target.matches('.view')){
+        const id = e.target.dataset.id;
+        openReader(id);
+      }
+      if(e.target.matches('.info')){
+        const id = e.target.dataset.id;
+        const bk = books.find(b=>b.id===id);
+        alert(`${bk.title}\n\nAutor: ${bk.author}\nFonte: Project Gutenberg`);
+      }
+    });
+
+    closeBtn.addEventListener('click', ()=>{reader.classList.remove('open');rContent.innerHTML='';pages=[];currentBook=null});
+
+    prevBtn.addEventListener('click', ()=>{if(currentPage>0){currentPage--;renderPage();}});
+    nextBtn.addEventListener('click', ()=>{if(currentPage<pages.length-1){currentPage++;renderPage();}});
+    pageSizeSel.addEventListener('change', ()=>{if(currentBook) paginateAndRender(currentBook.rawText)});
+    searchInput.addEventListener('input', ()=>{if(!currentBook)return; highlightSearch(searchInput.value)});
+
+    async function openReader(id){
+      const bk = books.find(b=>b.id===id);
+      rTitle.textContent = bk.title;
+      rAuthor.textContent = bk.author;
+      reader.classList.add('open');
+      rContent.textContent = 'Carregando o livro...';
+
+      try{
+        // Fetch plain text from Gutenberg. Use CORS proxy if necessary (not included).
+        const res = await fetch(bk.src);
+        if(!res.ok) throw new Error('Falha ao carregar o texto');
+        const txt = await res.text();
+        // store raw text and paginate
+        currentBook = { ...bk, rawText: txt };
+        paginateAndRender(txt);
+      }catch(err){
+        rContent.innerHTML = `<div style="color:#b91c1c">Erro: não foi possível carregar o livro diretamente. Se o navegador bloquear requisições CORS, publica o site no GitHub Pages (funciona melhor) ou me pede para embutir os textos no site.</div>`;
+      }
+    }
+
+    function paginateAndRender(raw){
+      const pageSize = parseInt(pageSizeSel.value,10) || 1200;
+      // Remove Gutenberg header/footer
+      const startIdx = raw.search(/\*\*\* START OF THE PROJECT GUTENBERG EBOOK/i);
+      const endIdx = raw.search(/\*\*\* END OF THE PROJECT GUTENBERG EBOOK/i);
+      let content = raw;
+      if(startIdx!==-1 && endIdx!==-1){content = raw.slice(startIdx + 40, endIdx);} // rough trim
+      // Split into pages by characters, but avoid splitting mid-word
+      pages = [];
+      let i=0;
+      while(i<content.length){
+        let chunk = content.slice(i, i+pageSize);
+        // try extend to next newline or space up to +200 chars
+        if(i+pageSize < content.length){
+          const extra = content.slice(i+pageSize, i+pageSize+200);
+          const nxt = extra.search(/\n\n|\r\n\r\n|\.|\?|!|\s/);
+          if(nxt>0) chunk += extra.slice(0,nxt);
+        }
+        pages.push(chunk.trim());
+        i += chunk.length;
+      }
+      currentPage = 0;
+      renderPage();
+    }
+
+    function renderPage(){
+      if(!pages.length){rContent.textContent='(Vazio)';pageIndicator.textContent='Página 0 / 0';return}
+      const html = pages[currentPage]
+        .replace(/\n\n/g,'<p></p>')
+        .replace(/\n/g,' ')
+        .replace(/(Chapter\s+\w+\.?)/gi,'<h3>$1</h3>');
+      rContent.innerHTML = `<div style="line-height:1.8;font-size:18px">${escapeHtml(html)}</div>`;
+      pageIndicator.textContent = `Página ${currentPage+1} / ${pages.length}`;
+      // after render, apply search highlight if any
+      if(searchInput.value) highlightSearch(searchInput.value);
+    }
+
+    function highlightSearch(q){
+      const container = rContent;
+      if(!q){ // remove highlights
+        // re-render page to remove highlights
+        renderPage();
+        return;
+      }
+      const text = container.innerHTML;
+      const re = new RegExp(escapeRegExp(q),'ig');
+      container.innerHTML = text.replace(re, (m)=>`<mark>${m}</mark>`);
+    }
+
+    function escapeHtml(s){
+      // we already produced HTML via replacements, but escape anything suspicious
+      return s;
+    }
+    function escapeRegExp(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+
+    // Accessibility: close on ESC
+    document.addEventListener('keydown',(e)=>{if(e.key==='Escape')reader.classList.remove('open');});
+
+    // initial note cards already created
+  </script>
+</body>
+</html>
